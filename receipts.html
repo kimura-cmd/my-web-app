@@ -1,0 +1,98 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>会計別一覧画面</title>
+<style>
+:root{--bg:#eef3f1;--side:#1f3a34;--side-text:#d6e4df;--accent:#e0a526;--ink:#1d2b28;--card:#fff;--line:#cfdcd7;--muted:#5d716b}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans JP","Hiragino Sans",Meiryo,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+.topbar{background:var(--side);color:#fff;padding:12px 20px;font-weight:700;letter-spacing:.08em;display:flex;justify-content:space-between;align-items:center}
+.topbar span{font-weight:400;font-size:.85rem;opacity:.8}
+.layout{display:flex;min-height:calc(100vh - 48px)}
+#menu{width:190px;background:var(--side);padding:12px 0;flex-shrink:0}
+#menu a{display:block;padding:12px 20px;color:var(--side-text);text-decoration:none;border-left:4px solid transparent}
+#menu a:hover{background:rgba(255,255,255,.08)}
+#menu a.active{border-left-color:var(--accent);background:rgba(255,255,255,.12);color:#fff;font-weight:700}
+main{flex:1;padding:24px;max-width:860px}
+h1{font-size:1.4rem;margin:0 0 16px}
+h2{font-size:1.05rem;margin:0 0 10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+input[type=text]{padding:9px 12px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff;max-width:240px}
+button{padding:9px 16px;border:0;border-radius:6px;background:var(--side);color:#fff;font:inherit;cursor:pointer}
+button.primary{background:var(--accent);color:#2b2100;font-weight:700}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#e4ece9}
+td.num,th.num{text-align:right;white-space:nowrap}
+.empty{color:var(--muted)}
+.badge{display:inline-block;background:#e4ece9;color:var(--side);font-weight:700;padding:2px 8px;border-radius:4px;font-size:.9rem}
+.item-list{margin:0;padding:0;list-style:none;font-size:.9rem}
+.item-list li{padding:2px 0;border-bottom:1px dashed #e6eeeb}
+.item-list li:last-child{border-bottom:0}
+@media(max-width:640px){.layout{flex-direction:column}#menu{width:100%;display:flex;overflow-x:auto;padding:0}#menu a{border-left:0;border-bottom:4px solid transparent;white-space:nowrap}#menu a.active{border-bottom-color:var(--accent)}main{padding:16px}}
+</style></head><body>
+<div class="topbar">CAFE SYSTEM<span>カフェ注文管理システム</span></div>
+<div class="layout">
+<nav id="menu">
+<a href="index.html">🏠 ホーム</a>
+<a href="order.html">🛒 注文入力</a>
+<a href="receipts.html" class="active">🧾 会計別一覧</a>
+<a href="inventory.html">📦 在庫管理</a>
+<a href="reports.html">📊 売上レポート</a>
+</nav>
+<main>
+<h1>会計別一覧</h1>
+<div class="panel">
+<div class="toolbar">
+<input type="text" id="filterId" placeholder="会計番号で検索（例: 1001）">
+<button type="button" class="primary" id="reload">最新情報に更新</button>
+</div>
+<div id="list"><p class="empty">読み込み中...</p></div>
+</div>
+</main></div>
+<script>
+let allReceipts = [];
+function yen(n){ return "¥" + Number(n).toLocaleString(); }
+
+function render(data){
+ const el = document.getElementById("list");
+ if(!data.length){
+  el.innerHTML = "<p class='empty'>該当する会計データがありません。</p>";
+  return;
+ }
+ el.innerHTML = "<table><thead><tr><th>会計番号</th><th>会計日時</th><th>注文明細</th><th class='num'>点数</th><th class='num'>合計金額</th></tr></thead><tbody>"
+  + data.map(r => {
+   const details = "<ul class='item-list'>" + r.items.map(it =>
+    `<li>${it.productName} × ${it.quantity}（${yen(it.amount)}）</li>`
+   ).join("") + "</ul>";
+   return `<tr>
+    <td><span class="badge">${r.receiptId}</span></td>
+    <td>${r.createdAt || "-"}</td>
+    <td>${details}</td>
+    <td class="num">${r.totalQty}点</td>
+    <td class="num"><b>${yen(r.totalAmount)}</b></td>
+   </tr>`;
+  }).join("") + "</tbody></table>";
+}
+
+async function fetchReceipts(){
+ const el = document.getElementById("list");
+ try{
+  const res = await fetch("/api/receipts");
+  const data = await res.json();
+  if(!res.ok) throw new Error(data.error || "取得に失敗しました");
+  allReceipts = data;
+  applyFilter();
+ }catch(err){
+  el.innerHTML = `<p class='empty'>エラー: ${err.message}</p>`;
+ }
+}
+
+function applyFilter(){
+ const q = document.getElementById("filterId").value.trim();
+ if(!q){ render(allReceipts); return; }
+ render(allReceipts.filter(r => String(r.receiptId).includes(q)));
+}
+
+document.getElementById("filterId").addEventListener("input", applyFilter);
+document.getElementById("reload").addEventListener("click", fetchReceipts);
+fetchReceipts();
+</script></body></html>

@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>在庫管理 - CAFE SYSTEM</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+      margin: 0;
+      background-color: #f4f6f5;
+      color: #333;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    /* 上部ヘッダー */
+    header {
+      background-color: #213731;
+      color: #fff;
+      padding: 0 25px;
+      height: 56px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    header .logo {
+      font-size: 1.15rem;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+    }
+    header .sub-title {
+      font-size: 0.85rem;
+      color: #d0dbd7;
+    }
+
+    /* 全体レイアウト（左メニュー ＋ 右メイン） */
+    .layout {
+      display: flex;
+      flex: 1;
+    }
+
+    /* 左サイドバー */
+    aside {
+      width: 210px;
+      background-color: #273e38;
+      padding-top: 15px;
+      flex-shrink: 0;
+    }
+    aside nav {
+      display: flex;
+      flex-direction: column;
+    }
+    aside nav a {
+      color: #cfd8d5;
+      text-decoration: none;
+      padding: 14px 20px;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-left: 4px solid transparent;
+      transition: background 0.2s, color 0.2s;
+    }
+    aside nav a:hover {
+      background-color: #324f47;
+      color: #fff;
+    }
+    aside nav a.active {
+      background-color: #36564d;
+      color: #fff;
+      font-weight: bold;
+      border-left: 4px solid #d49b27;
+    }
+
+    /* 右側メインコンテンツ */
+    main {
+      flex: 1;
+      padding: 25px 35px;
+      overflow-x: auto;
+    }
+    h2 {
+      margin-top: 0;
+      margin-bottom: 20px;
+      font-size: 1.35rem;
+      color: #1f332d;
+    }
+    .card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 22px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      margin-bottom: 25px;
+    }
+    .card h3 {
+      margin-top: 0;
+      font-size: 1rem;
+      color: #213731;
+      border-bottom: 1px solid #eceeed;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+
+    /* フォーム・入力欄 */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+    .form-group label {
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin-bottom: 5px;
+      color: #444;
+    }
+    .form-group small {
+      font-size: 0.75rem;
+      color: #777;
+      font-weight: normal;
+    }
+    input[type="text"], input[type="number"], input[type="datetime-local"] {
+      padding: 8px 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 0.9rem;
+    }
+
+    /* ボタン */
+    .btn {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: bold;
+    }
+    .btn-gold {
+      background-color: #d49b27;
+      color: #fff;
+    }
+    .btn-gold:hover {
+      background-color: #be891f;
+    }
+    .btn-update {
+      background-color: #2e7d32;
+      color: #fff;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+    }
+    .btn-delete {
+      background-color: #c62828;
+      color: #fff;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+    }
+
+    /* 検索バー */
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .search-bar input {
+      width: 280px;
+    }
+
+    /* テーブル */
+    .table-wrapper { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+    }
+    th, td {
+      border-bottom: 1px solid #e6e8e7;
+      padding: 11px 10px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      background-color: #eef2f1;
+      color: #213731;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+    td input {
+      width: 100%;
+    }
+    .code-badge {
+      font-family: monospace;
+      font-size: 0.95rem;
+      font-weight: bold;
+      background: #eef2f1;
+      color: #213731;
+      padding: 4px 10px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    .actions {
+      display: flex;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    /* 在庫少の警告ハイライト */
+    tr.low-stock {
+      background-color: #ffebee;
+    }
+    tr.low-stock input[type="number"].qty-input {
+      border: 2px solid #c62828;
+      color: #c62828;
+      font-weight: bold;
+      background-color: #fff;
+    }
+    .low-stock-badge {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      color: #c62828;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">CAFE SYSTEM</div>
+    <div class="sub-title">カフェ注文管理システム</div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <nav>
+        <a href="index.html">🏠 ホーム</a>
+        <a href="order.html">🛒 注文入力</a>
+        <a href="receipts.html">🧾 会計別一覧</a>
+        <a href="inventory.html">📦 在庫管理</a>
+        <a href="reports.html">📊 売上レポート</a>
+      </nav>
+    </aside>
+
+    <main>
+      <h2>在庫管理</h2>
+
+      <div class="card">
+        <h3>＋ 新規商品の在庫登録</h3>
+        <form id="addForm" class="form-grid" autocomplete="off">
+          <div class="form-group">
+            <label>商品番号 <small>(分類2桁＋枝番2桁)</small></label>
+            <input type="text" id="newId" maxlength="4" pattern="\d{4}" placeholder="例: 0101" required>
+          </div>
+          <div class="form-group">
+            <label>商品名 <small>(全角16文字以内)</small></label>
+            <input type="text" id="newName" maxlength="16" placeholder="例: ブレンドコーヒー" required>
+          </div>
+          <div class="form-group">
+            <label>在庫数 <small>(0〜9999)</small></label>
+            <input type="number" id="newQty" min="0" max="9999" placeholder="例: 50" required>
+          </div>
+          <div class="form-group">
+            <label>入荷予定日</label>
+            <input type="datetime-local" id="newInputAt">
+          </div>
+          <div class="form-group">
+            <label>入荷予定個数 <small>(0〜9999)</small></label>
+            <input type="number" id="newQty2" min="0" max="9999" placeholder="例: 20">
+          </div>
+          <div class="form-group">
+            <button type="submit" class="btn btn-gold">新規登録</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>📋 在庫一覧（直接書き換えて「更新」ボタンで保存できます）</h3>
+        <div class="search-bar">
+          <input type="text" id="searchCategory" maxlength="2" pattern="\d{2}" autocomplete="off" placeholder="分類(2桁) 例: 01" style="width: 140px;">
+          <input type="text" id="searchKeyword" autocomplete="off" placeholder="商品番号または商品名で検索...">
+          <button type="button" class="btn btn-gold" onclick="loadStocks()">検索</button>
+          <button type="button" class="btn" style="background:#e2e6e5;" onclick="resetSearch()">クリア</button>
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:110px;">商品番号<br><small>(分類+枝番)</small></th>
+                <th>商品名</th>
+                <th style="width:110px;">在庫数</th>
+                <th style="width:210px;">入荷予定日</th>
+                <th style="width:120px;">入荷予定個数</th>
+                <th style="width:140px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="stockTableBody">
+              <tr><td colspan="6" style="text-align:center;">読み込み中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script>
+    // 在庫警告を出すしきい値（この個数以下で赤字ハイライト）
+    const LOW_STOCK_THRESHOLD = 10;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      const catInput = document.getElementById('searchCategory');
+      const searchInput = document.getElementById('searchKeyword');
+      if (catInput) catInput.value = '';
+      if (searchInput) searchInput.value = '';
+      loadStocks();
+    });
+
+    function resetSearch() {
+      document.getElementById('searchCategory').value = '';
+      document.getElementById('searchKeyword').value = '';
+      loadStocks();
+    }
+
+    async function loadStocks() {
+      const category = document.getElementById('searchCategory').value.trim();
+      const keyword = document.getElementById('searchKeyword').value.trim();
+      const tbody = document.getElementById('stockTableBody');
+      try {
+        const url = '/api/stocks?cat=' + encodeURIComponent(category) + '&q=' + encodeURIComponent(keyword);
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || '取得に失敗しました');
+
+        if (data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">該当する在庫データがありません</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = '';
+        data.forEach(function(item) {
+          const formattedId = String(item.MerchandiseID).padStart(4, '0');
+          const qty = Number(item.Quantity ?? 0);
+          const isLowStock = item.Quantity !== null && qty <= LOW_STOCK_THRESHOLD;
+
+          const tr = document.createElement('tr');
+          if (isLowStock) {
+            tr.className = 'low-stock';
+          }
+
+          const warningHtml = isLowStock
+            ? '<span class="low-stock-badge">' + (qty === 0 ? '⚠ 在庫切れ' : '⚠ 在庫少') + '</span>'
+            : '';
+
+          tr.innerHTML =
+            '<td><span class="code-badge">' + formattedId + '</span></td>' +
+            '<td><input type="text" id="name_' + item.MerchandiseID + '" value="' + escapeHtml(item.ProductName || '') + '" maxlength="16"></td>' +
+            '<td>' +
+              '<input type="number" class="qty-input" id="qty_' + item.MerchandiseID + '" value="' + (item.Quantity ?? '') + '" min="0" max="9999">' +
+              warningHtml +
+            '</td>' +
+            '<td><input type="datetime-local" id="date_' + item.MerchandiseID + '" value="' + (item.Input_at_iso || '') + '"></td>' +
+            '<td><input type="number" id="qty2_' + item.MerchandiseID + '" value="' + (item.Quantity2 ?? '') + '" min="0" max="9999"></td>' +
+            '<td><div class="actions">' +
+              '<button type="button" class="btn btn-update" onclick="updateStock(' + item.MerchandiseID + ')">更新</button>' +
+              '<button type="button" class="btn btn-delete" onclick="deleteStock(' + item.MerchandiseID + ', \'' + formattedId + '\')">削除</button>' +
+            '</div></td>';
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:red;">エラー: ' + escapeHtml(err.message) + '</td></tr>';
+      }
+    }
+
+    document.getElementById('addForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const payload = {
+        MerchandiseID: document.getElementById('newId').value.trim(),
+        ProductName: document.getElementById('newName').value.trim(),
+        Quantity: document.getElementById('newQty').value,
+        Input_at: document.getElementById('newInputAt').value,
+        Quantity2: document.getElementById('newQty2').value
+      };
+      try {
+        const res = await fetch('/api/stocks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || '登録に失敗しました');
+        alert(result.message);
+        document.getElementById('addForm').reset();
+        loadStocks();
+      } catch (err) {
+        alert('登録エラー: ' + err.message);
+      }
+    });
+
+    async function updateStock(id) {
+      const payload = {
+        ProductName: document.getElementById('name_' + id).value.trim(),
+        Quantity: document.getElementById('qty_' + id).value,
+        Input_at: document.getElementById('date_' + id).value,
+        Quantity2: document.getElementById('qty2_' + id).value
+      };
+      try {
+        const res = await fetch('/api/stocks/' + id, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || '更新に失敗しました');
+        alert(result.message);
+        loadStocks();
+      } catch (err) {
+        alert('更新エラー: ' + err.message);
+      }
+    }
+
+    async function deleteStock(id, formattedId) {
+      if (!confirm('商品番号「' + formattedId + '」を削除してもよろしいですか？')) return;
+      try {
+        const res = await fetch('/api/stocks/' + id, { method: 'DELETE' });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || '削除に失敗しました');
+        alert(result.message);
+        loadStocks();
+      } catch (err) {
+        alert('削除エラー: ' + err.message);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, function(m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+      });
+    }
+  </script>
+</body>
+</html>
