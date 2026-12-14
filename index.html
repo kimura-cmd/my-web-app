@@ -267,7 +267,7 @@
         if (response.ok && data.success) {
           // ログイン成功時：必要に応じてユーザーIDを保存し、メイン画面へ遷移
           sessionStorage.setItem('loginUserId', data.userId);
-          window.location.href = '/dashboard.html'; // ★遷移先のファイル名に合わせて変更してください
+          window.location.href = '/home.html'; // ★遷移先のファイル名に合わせて変更してください
         } else {
           // 認証失敗時（401エラーなど）
           errorMsg.textContent = data.message || 'ログインに失敗しました';
