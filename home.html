@@ -1,0 +1,98 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ホーム画面</title>
+<style>
+:root{--bg:#eef3f1;--side:#1f3a34;--side-text:#d6e4df;--accent:#e0a526;--ink:#1d2b28;--card:#fff;--line:#cfdcd7;--muted:#5d716b}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans JP","Hiragino Sans",Meiryo,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+.topbar{background:var(--side);color:#fff;padding:12px 20px;font-weight:700;letter-spacing:.08em;display:flex;justify-content:space-between;align-items:center}
+.topbar span{font-weight:400;font-size:.85rem;opacity:.8}
+.layout{display:flex;min-height:calc(100vh - 48px)}
+#menu{width:190px;background:var(--side);padding:12px 0;flex-shrink:0}
+#menu a{display:block;padding:12px 20px;color:var(--side-text);text-decoration:none;border-left:4px solid transparent}
+#menu a:hover{background:rgba(255,255,255,.08)}
+#menu a.active{border-left-color:var(--accent);background:rgba(255,255,255,.12);color:#fff;font-weight:700}
+main{flex:1;padding:24px;max-width:860px}
+h1{font-size:1.4rem;margin:0 0 16px}
+h2{font-size:1.05rem;margin:0 0 10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.stat small{color:var(--muted)}
+.stat b{display:block;font-size:1.6rem}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+label{display:block;margin:12px 0 4px;font-weight:700}
+select,input[type=number]{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+.qty{display:flex;gap:6px;max-width:240px}
+.qty button{width:48px}
+.qty input{text-align:center}
+button{padding:10px 16px;border:0;border-radius:6px;background:var(--side);color:#fff;font:inherit;cursor:pointer}
+button.primary{background:var(--accent);color:#2b2100;font-weight:700}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left}
+th{background:#e4ece9}
+td.num,th.num{text-align:right}
+.low{color:#b3261e;font-weight:700}
+.empty{color:var(--muted)}
+.bars{display:flex;align-items:flex-end;gap:12px;height:240px;border-left:2px solid var(--ink);border-bottom:2px solid var(--ink);padding:0 12px}
+.bar{flex:1;background:var(--side);border-radius:4px 4px 0 0;position:relative;min-height:2px}
+.bar em{position:absolute;top:-22px;left:0;right:0;text-align:center;font-size:.75rem;font-style:normal}
+.labels{display:flex;gap:12px;padding:4px 12px 0;text-align:center;font-size:.85rem}
+.labels span{flex:1}
+@media(max-width:640px){.layout{flex-direction:column}#menu{width:100%;display:flex;overflow-x:auto;padding:0}#menu a{border-left:0;border-bottom:4px solid transparent;white-space:nowrap}#menu a.active{border-bottom-color:var(--accent)}main{padding:16px}}
+</style></head><body>
+<div class="topbar">カフェ注文管理システム<span>CAFE SYSTEM</span></div>
+<div class="layout">
+<nav id="menu">
+<a href="index.html" class="active">🏠 ホーム</a>
+<a href="order.html">🛒 注文入力</a>
+<a href="receipts.html">🧾 会計別一覧</a>
+<a href="inventory.html">📦 在庫管理</a>
+<a href="reports.html">📊 売上レポート</a>
+</nav>
+<main>
+<h1>カフェダッシュボード</h1>
+<div class="dashboard-card">今日の売上 <strong id="today-sales">¥0</strong></div>
+
+<div class="dashboard-card">今日の注文 <strong id="today-orders">0</strong></div>
+
+</main></div>
+<script>
+function loadOrders(){try{return JSON.parse(localStorage.getItem("cafeOrders"))||[]}catch(e){return[]}}
+function yen(n){return "¥"+n.toLocaleString()}
+const t=new Date().toLocaleDateString("ja-JP"),all=loadOrders(),today=all.filter(o=>o.date===t);
+document.getElementById("sales").textContent=yen(today.reduce((s,o)=>s+o.total,0));
+document.getElementById("count").textContent=today.length+"件";
+const l=all.slice(-5).reverse();
+document.getElementById("list").innerHTML=l.length?"<table>"+l.map(o=>"<tr><td>#"+o.id+" "+o.items.map(i=>i.name+"×"+i.qty).join("、")+"</td><td class='num'>"+yen(o.total)+"</td></tr>").join("")+"</table>":"<p class='empty'>まだ注文がありません。「注文入力」から追加してください。</p>";
+</script>
+<script>
+    // 画面読み込み時に実行される処理
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        // 1. server.js に作成した新しいAPIを呼び出す
+        const response = await fetch('/api/dashboard');
+        
+        if (!response.ok) {
+          throw new Error(`HTTPエラー: ${response.status}`);
+        }
+
+        // 2. JSONデータ（{ totalSales: 数値, totalOrders: 数値 }）を受け取る
+        const data = await response.json();
+
+        // 3. HTMLの該当箇所に数値を反映させる（3桁カンマ区切り）
+        const salesElement = document.getElementById('today-sales');
+        const ordersElement = document.getElementById('today-orders');
+
+        if (salesElement) {
+          salesElement.textContent = `¥${Number(data.totalSales).toLocaleString()}`;
+        }
+        if (ordersElement) {
+          ordersElement.textContent = Number(data.totalOrders).toLocaleString() +'点';
+        }
+
+      } catch (error) {
+        console.error('ダッシュボードデータの取得に失敗しました:', error);
+      }
+    });
+  </script>
+
+</body></html>
