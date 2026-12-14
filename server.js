@@ -451,6 +451,63 @@ app.get('/api/reports/monthly', async (req, res) => {
     if (connection) await connection.end();
   }
 });
+// ==========================================
+// 10. ログイン認証API（DB照合・ログイン日時更新対応）
+// ==========================================
+app.post('/api/login', async (req, res) => {
+  const { userId, password } = req.body;
+
+  // 未入力チェック
+  if (!userId || !password) {
+    return res.status(400).json({
+      success: false,
+      message: 'ユーザーIDとパスワードを入力してください'
+    });
+  }
+
+  let connection;
+  try {
+    connection = await mysql.createConnection(dbConfig);
+
+    // t2_Logintable から一致するユーザーを検索
+    const sql = `
+      SELECT Pkeyid, userid
+      FROM t2_Logintable
+      WHERE userid = ? AND passwordid = ?
+      LIMIT 1
+    `;
+    const [rows] = await connection.execute(sql, [userId, password]);
+
+    if (rows.length > 0) {
+      const user = rows[0];
+
+      // ログイン成功時に created_at（ログイン日付）を現在日時で更新
+      await connection.execute(
+        'UPDATE t2_Logintable SET created_at = NOW() WHERE Pkeyid = ?',
+        [user.Pkeyid]
+      );
+
+      res.json({
+        success: true,
+        message: 'ログイン成功',
+        userId: user.userid
+      });
+    } else {
+      res.status(401).json({
+        success: false,
+        message: 'ユーザーIDまたはパスワードが違います'
+      });
+    }
+  } catch (error) {
+    console.error('Login Error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'サーバーエラーが発生しました: ' + error.message
+    });
+  } finally {
+    if (connection) await connection.end();
+  }
+});
 
 // 変更前
 // app.listen(PORT, () => {
